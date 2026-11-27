@@ -3,9 +3,9 @@ import java.io.*;
 import java.util.*;
 public class LabelScanner {
     private BufferedReader Hcode;
-    private List<String> labels = new ArrayList<>();
-    private List<Integer> labelAddresses = new ArrayList<>();
-    private List<String> instructions = new ArrayList<>();
+    private final List<String> labels = new ArrayList<>();
+    private final List<Integer> labelAddresses = new ArrayList<>();
+    private final List<String> instructions = new ArrayList<>();
     public LabelScanner(String fileName) throws IOException {
         String line;
         int adresse = 0;
@@ -48,15 +48,15 @@ public class LabelScanner {
         }
         Hcode.close();
     }
-        public List<String> getLabelNames() {
-        return labels;
+        public List<String> getLabels() {
+        return List.copyOf(labels);
     }
 
     public List<Integer> getLabelAddresses() {
-        return labelAddresses;
+        return List.copyOf(labelAddresses);
     }
 
     public List<String> getInstructions() {
-        return instructions;
+        return List.copyOf(instructions);
     }
 }
