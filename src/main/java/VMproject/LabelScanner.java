@@ -12,10 +12,6 @@ public class LabelScanner {
         Hcode = new BufferedReader(new FileReader(fileName));
         while ((line = Hcode.readLine()) != null) {
             line = line.trim();
-            // skip empty lines
-            if (line.isEmpty()) {
-                continue;
-            }
             // remove all the comments from the lines
             int commentIndex = line.indexOf(';');
             if (commentIndex >= 0) {
