@@ -45,4 +45,8 @@ public class Stack {
     }
     return sb.append("]").toString();
 }
+
+    public void clear() {
+        top = -1;
+    }
 }

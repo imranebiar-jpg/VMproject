@@ -1,18 +1,19 @@
 package VMproject;
-import java.io.*;
-import java.util.*;
+
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+
 public class LabelScanner {
-    private BufferedReader Hcode;
-    private final List<String> labels = new ArrayList<>();
-    private final List<Integer> labelAddresses = new ArrayList<>();
-    private final List<String> instructions = new ArrayList<>();
-    public LabelScanner(String fileName) throws IOException {
-        String line;
-        int adresse = 0;
-        Hcode = new BufferedReader(new FileReader(fileName));
-        while ((line = Hcode.readLine()) != null) {
-            line = line.trim();
-            // remove all the comments from the lines
+    public static Result scan(List<String> lines) {
+        Result result = new Result();
+        int address = 0;
+
+        for (int lineIndex = 0; lineIndex < lines.size(); lineIndex++) {
+            int lineNumber = lineIndex + 1;
+            String line = lines.get(lineIndex).trim();
+
             int commentIndex = line.indexOf(';');
             if (commentIndex >= 0) {
                 line = line.substring(0, commentIndex).trim();
@@ -20,39 +21,35 @@ public class LabelScanner {
             if (line.isEmpty()) {
                 continue;
             }
+
             int colonIndex = line.indexOf(':');
             if (colonIndex >= 0) {
                 String label = line.substring(0, colonIndex).trim();
                 if (label.isEmpty()) {
-                    throw new IllegalArgumentException("Label name cannot be empty");
+                    throw new IllegalArgumentException("Line " + lineNumber + ": label name cannot be empty");
                 }
-                if (labels.contains(label)) {
-                    throw new IllegalArgumentException("Duplicate label name: " + label);
+                if (result.labels.containsKey(label)) {
+                    throw new IllegalArgumentException("Line " + lineNumber + ": duplicate label " + label);
                 }
-                labels.add(label);
-                labelAddresses.add(adresse);
-                // removing the label from the line
+                result.labels.put(label, address);
+
                 line = line.substring(colonIndex + 1).trim();
-                if (!line.isEmpty()) {
-                    instructions.add(line);
-                    adresse++;
+                if (line.isEmpty()) {
+                    continue;
                 }
-            } else {
-                instructions.add(line);
-                adresse++;
             }
+
+            result.instructions.add(line);
+            result.lineNumbers.add(lineNumber);
+            address += 2;
         }
-        Hcode.close();
-    }
-        public List<String> getLabels() {
-        return List.copyOf(labels);
+
+        return result;
     }
 
-    public List<Integer> getLabelAddresses() {
-        return List.copyOf(labelAddresses);
-    }
-
-    public List<String> getInstructions() {
-        return List.copyOf(instructions);
+    public static class Result {
+        public final List<String> instructions = new ArrayList<>();
+        public final List<Integer> lineNumbers = new ArrayList<>();
+        public final Map<String, Integer> labels = new LinkedHashMap<>();
     }
 }

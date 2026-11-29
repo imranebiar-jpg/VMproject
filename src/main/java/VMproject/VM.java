@@ -1,92 +1,229 @@
 package VMproject;
 
 public class VM {
-    private  int[] code;
+    private int[] code;
     private int pc;
     private int[] memory;
-    private Stack CallStack;
-    private boolean running=true;
-    public void run(){
-        while(running){
+    private Stack operandStack;
+    private Stack callStack;
+    private boolean running;
+    private int maxSteps;
+
+    public VM(int[] code) {
+        this(code, 1024, 1024, 100000);
+    }
+
+    public VM(int[] code, int memorySize, int stackSize) {
+        this(code, memorySize, stackSize, 100000);
+    }
+
+    public VM(int[] code, int memorySize, int stackSize, int maxSteps) {
+        if (code == null) {
+            throw new IllegalArgumentException("Code cannot be null");
+        }
+        if (memorySize < 0) {
+            throw new IllegalArgumentException("Memory size cannot be negative");
+        }
+        if (stackSize < 0) {
+            throw new IllegalArgumentException("Stack size cannot be negative");
+        }
+        if (maxSteps <= 0) {
+            throw new IllegalArgumentException("Maximum step count must be positive");
+        }
+
+        this.code = code;
+        this.memory = new int[memorySize];
+        this.operandStack = new Stack(stackSize);
+        this.callStack = new Stack(stackSize);
+        this.maxSteps = maxSteps;
+        reset();
+    }
+
+    public VM(int[] code, int[] memory, Stack operandStack) {
+        if (code == null) {
+            throw new IllegalArgumentException("Code cannot be null");
+        }
+        if (memory == null) {
+            throw new IllegalArgumentException("Memory cannot be null");
+        }
+        if (operandStack == null) {
+            throw new IllegalArgumentException("Operand stack cannot be null");
+        }
+
+        this.code = code;
+        this.memory = memory;
+        this.operandStack = operandStack;
+        this.callStack = new Stack(1024);
+        this.maxSteps = 100000;
+        reset();
+    }
+
+    public void reset() {
+        pc = 0;
+        running = true;
+        operandStack.clear();
+        callStack.clear();
+
+        for (int i = 0; i < memory.length; i++) {
+            memory[i] = 0;
+        }
+    }
+
+    public int getPc() {
+        return pc;
+    }
+
+    public boolean isRunning() {
+        return running;
+    }
+
+    public int[] getMemory() {
+        return memory.clone();
+    }
+
+    public Stack getOperandStack() {
+        return operandStack;
+    }
+
+    public Stack getCallStack() {
+        return callStack;
+    }
+
+    private void requireOperandSlot() {
+        if (pc + 1 >= code.length) {
+            throw new IllegalStateException("Missing operand at pc=" + pc);
+        }
+    }
+
+    private void validateCodeAddress(int address, String operation) {
+        if (address < 0 || address >= code.length) {
+            throw new IllegalStateException(operation + " target outside code: " + address);
+        }
+        if (address % 2 != 0) {
+            throw new IllegalStateException(operation + " target must point to an instruction: " + address);
+        }
+    }
+
+    private void validateMemoryAddress(int address) {
+        if (address < 0 || address >= memory.length) {
+            throw new IllegalStateException("Memory address outside bounds: " + address);
+        }
+    }
+
+    public void run() {
+        running = true;
+        int steps = 0;
+
+        while (running) {
+            if (pc < 0 || pc >= code.length) {
+                if (pc == code.length) {
+                    running = false;
+                    break;
+                }
+                throw new IllegalStateException("Program counter outside code: " + pc);
+            }
+
+            if (steps >= maxSteps) {
+                throw new IllegalStateException("Maximum instruction count exceeded: " + maxSteps);
+            }
+            steps++;
+
             int instruction = code[pc];
             Opcode op = Opcode.fromCode(instruction);
-            switch(op) {
+
+            switch (op) {
                 case PUSH:
-                    int value = code[pc+1];
-                    CallStack.push(value);
-                    pc+=2;
+                    requireOperandSlot();
+                    operandStack.push(code[pc + 1]);
+                    pc += 2;
                     break;
                 case POP:
-                    CallStack.pop();
+                    operandStack.pop();
+                    pc += 2;
                     break;
                 case ADD:
-                    int a = CallStack.pop();
-                    int b = CallStack.pop();
-                    CallStack.push(a + b);
-                    pc+=2;
+                    int a = operandStack.pop();
+                    int b = operandStack.pop();
+                    operandStack.push(a + b);
+                    pc += 2;
                     break;
                 case SUB:
-                    int c = CallStack.pop();
-                    int d = CallStack.pop();
-                    CallStack.push(d - c);
-                    pc+=2;
+                    int c = operandStack.pop();
+                    int d = operandStack.pop();
+                    operandStack.push(d - c);
+                    pc += 2;
                     break;
                 case MUL:
-                    int e = CallStack.pop();
-                    int f = CallStack.pop();
-                    CallStack.push(e * f);
+                    int e = operandStack.pop();
+                    int f = operandStack.pop();
+                    operandStack.push(e * f);
+                    pc += 2;
                     break;
                 case DUP:
-                    int g = CallStack.peek();
-                    CallStack.push(g);
+                    operandStack.push(operandStack.peek());
+                    pc += 2;
                     break;
                 case PRINT:
-                    System.out.println(CallStack.peek());
+                    System.out.println(operandStack.pop());
+                    pc += 2;
                     break;
                 case HALT:
-                    return;
+                    running = false;
+                    pc += 2;
+                    break;
                 case JMP:
-                    int target = code[pc+1];
+                    requireOperandSlot();
+                    int target = code[pc + 1];
+                    validateCodeAddress(target, "Jump");
                     pc = target;
                     break;
                 case JZ:
-                    int address  = code[pc+1];
-                    if (CallStack.pop() == 0) {
+                    requireOperandSlot();
+                    int address = code[pc + 1];
+                    validateCodeAddress(address, "JZ");
+                    if (operandStack.pop() == 0) {
                         pc = address;
                     } else {
                         pc += 2;
                     }
                     break;
                 case JNZ:
-                    int addr = code[pc+1];
-                    if (CallStack.pop() != 0) {
+                    requireOperandSlot();
+                    int addr = code[pc + 1];
+                    validateCodeAddress(addr, "JNZ");
+                    if (operandStack.pop() != 0) {
                         pc = addr;
                     } else {
                         pc += 2;
                     }
                     break;
                 case CALL:
-                    int callAddress = code[pc+1];
-                    CallStack.push(pc + 2);
+                    requireOperandSlot();
+                    int callAddress = code[pc + 1];
+                    validateCodeAddress(callAddress, "Call");
+                    callStack.push(pc + 2);
                     pc = callAddress;
                     break;
                 case RET:
-                    pc = CallStack.pop();
+                    pc = callStack.pop();
+                    validateCodeAddress(pc, "Return");
                     break;
                 case LOAD:
-                    int loadAddress = code[pc+1];
-                    CallStack.push(memory[loadAddress]);
+                    requireOperandSlot();
+                    int loadAddress = code[pc + 1];
+                    validateMemoryAddress(loadAddress);
+                    operandStack.push(memory[loadAddress]);
                     pc += 2;
                     break;
                 case STORE:
-                    int storeAddress = code[pc+1];
-                    memory[storeAddress] = CallStack.pop();
+                    requireOperandSlot();
+                    int storeAddress = code[pc + 1];
+                    validateMemoryAddress(storeAddress);
+                    memory[storeAddress] = operandStack.pop();
                     pc += 2;
                     break;
-                
                 default:
                     throw new IllegalArgumentException("Unknown opcode: " + op);
-
             }
         }
     }
