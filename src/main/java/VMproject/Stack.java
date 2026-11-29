@@ -36,6 +36,15 @@ public class Stack {
     public int size() {
         return top + 1;
     }
+    @Override
+    public String toString() {
+    StringBuilder sb = new StringBuilder("[");
+    for (int i = 0; i <= top; i++) {
+        if (i > 0) sb.append(", ");
+        sb.append(stack[i]);
+    }
+    return sb.append("]").toString();
+}
 
     public void clear() {
         top = -1;

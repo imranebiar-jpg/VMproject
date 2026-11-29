@@ -8,6 +8,7 @@ public class VM {
     private Stack callStack;
     private boolean running;
     private int maxSteps;
+    private boolean debug;
 
     public VM(int[] code) {
         this(code, 1024, 1024, 100000);
@@ -76,6 +77,10 @@ public class VM {
     public boolean isRunning() {
         return running;
     }
+    // When true, prints one trace line per instruction. Meant to be enabled by a "--debug" option in Main 
+    public void setDebug(boolean debug) {
+    this.debug = debug;
+}
 
     public int[] getMemory() {
         return memory.clone();
@@ -124,12 +129,16 @@ public class VM {
             }
 
             if (steps >= maxSteps) {
-                throw new IllegalStateException("Maximum instruction count exceeded: " + maxSteps);
+               throw new IllegalStateException("Too many steps");
             }
             steps++;
 
             int instruction = code[pc];
             Opcode op = Opcode.fromCode(instruction);
+            if (debug) {
+            int operand = (pc + 1 < code.length) ? code[pc + 1] : 0;
+            Debugger.trace(pc, op, operand, operandStack);
+            }
 
             switch (op) {
                 case PUSH:
