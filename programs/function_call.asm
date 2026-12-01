@@ -1,0 +1,8 @@
+PUSH 4
+CALL square
+PRINT
+HALT
+square:
+DUP
+MUL
+RET
