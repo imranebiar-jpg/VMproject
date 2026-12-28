@@ -45,7 +45,10 @@ public class Stack {
     }
     return sb.append("]").toString();
 }
-
+    // Returns a copy of the contents, bottom first, top last (same order as toString) for ui
+    public int[] toArray() {
+        return java.util.Arrays.copyOf(stack, top + 1);
+    }
     public void clear() {
         top = -1;
     }
