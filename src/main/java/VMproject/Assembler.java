@@ -14,7 +14,7 @@ public class Assembler {
             Opcode op = Opcode.fromName(tokens[0]);
             if (tokens.length == 2){
             if (op.operands==0){
-                throw new IllegalArgumentException(op + " do not accept any operand");
+                throw new IllegalArgumentException("Line " + lineNumber + ""+ op + " do not accept any operand");
             }
             code[i*2]=op.code;
             try{
@@ -31,13 +31,13 @@ public class Assembler {
             }
              if (tokens.length == 1){
                 if (op.operands==1){
-                throw new IllegalArgumentException(" you did not assign any operand to this instruction " + op);
+                throw new IllegalArgumentException("Line " + lineNumber +" you did not assign any operand to this instruction " + op);
             }
                 code[i*2]=op.code;
                 code[i*2 +1]=0;
              }
              if(tokens.length<1||tokens.length>2){
-                throw new IllegalArgumentException("instructions have to be 1 or 2");
+                throw new IllegalArgumentException("Line " + lineNumber +"instructions have to be 1 or 2");
              }
         }
         return code;
